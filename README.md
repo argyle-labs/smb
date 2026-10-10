@@ -19,7 +19,7 @@ There's nothing to deploy: this plugin drives software you already run (upstream
 
 ## With orca
 
-orca drives this plugin through its generic surface — rich, smb-specific data comes back in the typed `service.status` payload, never bespoke tools.
+orca drives this plugin through its generic surface — rich, smb-specific data comes back in the typed `service.status` payload. The one exception is failover: core's `mount_converge` calls `smb.server-health` and `smb.consumer-remount` (see [docs/failover.md](docs/failover.md)).
 
 ## Layout
 

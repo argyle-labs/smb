@@ -15,7 +15,9 @@
 //! which reaches a share over rclone instead of a kernel mount so it works for
 //! an unprivileged daemon.
 
+pub(crate) mod authz;
 pub mod backup_target;
+pub mod failover;
 pub mod rclone;
 
 use std::path::{Path, PathBuf};
@@ -874,6 +876,10 @@ impl StorageBackend for SmbBackend {
         Ok(outcome)
     }
 }
+
+/// Called from the `[[bin]]` so the linker keeps this rlib's `#[orca_tool]`
+/// inventory ([`failover`]).
+pub fn link_anchor() {}
 
 /// Register the smb storage backend with the process-global `storage` registry.
 /// Retained for the `rlib` shape (in-process embedding / tests); the runnable
