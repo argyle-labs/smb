@@ -90,23 +90,25 @@ const FILE_HASHES: &str = "fileSha256";
 const LOCK_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const RECONCILE_TIMEOUT: Duration = Duration::from_secs(2 * 60 * 60);
 
-/// The `backup`/`target:smb:<name>` config row shape.
 #[orca_struct]
+#[orca(description = "The `backup`/`target:smb:<name>` config row shape.")]
 #[orca(rename_all = "camelCase")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SmbTargetConfig {
     pub host: String,
     pub share: String,
-    /// Directory within the share. Empty = the share root.
+    #[orca(description = "Directory within the share. Empty = the share root.")]
     #[orca(default)]
     pub path: String,
     pub user: String,
-    /// Secret holding the password, within the plugin's own `smb.` namespace.
-    /// Defaults to `smb.<name>.password`.
+    #[orca(
+        description = "Secret holding the password, within the plugin's own `smb.` namespace. Defaults to `smb.<name>.password`."
+    )]
     #[orca(default)]
     pub password_secret: Option<String>,
-    /// Absolute local stage dir. Defaults to
-    /// `<orca state dir>/backup-stage/smb-<name>`.
+    #[orca(
+        description = "Absolute local stage dir. Defaults to `<orca state dir>/backup-stage/smb-<name>`."
+    )]
     #[orca(default)]
     pub stage: Option<String>,
 }
@@ -578,9 +580,10 @@ impl<'de> serde::Deserialize<'de> for UniqueObject {
     }
 }
 
-/// The `writer` shape newer cores parse; a manifest they cannot parse vanishes
-/// from their listings, so it is refused here first.
 #[orca_struct]
+#[orca(
+    description = "The `writer` shape newer cores parse; a manifest they cannot parse vanishes from their listings, so it is refused here first."
+)]
 #[orca(rename_all = "camelCase")]
 #[allow(dead_code)]
 struct WriterShape {
