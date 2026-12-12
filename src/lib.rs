@@ -64,8 +64,8 @@ pub enum SmbError {
     InvalidOptions(String),
 }
 
-/// One share advertised by a server.
 #[orca_struct]
+#[orca(description = "One share advertised by a server.")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Share {
     pub name: String,
