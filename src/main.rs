@@ -14,5 +14,5 @@ fn main() -> plugin_toolkit::anyhow::Result<()> {
             smb::backup_target::backend_def(),
             Box::new(smb::backup_target::dispatcher),
         )
-        .serve()
+        .serve(&plugin_toolkit::tool_registry::INVENTORY_DISPATCHER)
 }
