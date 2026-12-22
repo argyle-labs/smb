@@ -623,7 +623,7 @@ pub fn render_checked(spec: &NormalizedSpec) -> Result<String, StorageError> {
         failover_sources: spec.failover_sources.clone(),
         options: options.clone(),
         credential: spec.credential.clone(),
-        remount_policy: spec.remount_policy.clone(),
+        remount_policy: spec.remount_policy,
         enabled: spec.enabled,
     };
     let o = validate_smb_options(&mount_spec)?;
@@ -877,7 +877,7 @@ impl StorageBackend for SmbBackend {
             },
             credential: spec.credential.clone(),
             secret_file,
-            remount_policy: spec.remount_policy.clone(),
+            remount_policy: spec.remount_policy,
             enabled: spec.enabled,
         })
     }

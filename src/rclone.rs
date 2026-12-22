@@ -299,13 +299,13 @@ fn finish_install(staged: &Path, bin: &Path, bin_digest: &str) -> Result<(), Str
 /// GET `url` through orca's delegated HTTP (the daemon owns TLS + redirects).
 fn http_fetch(url: &str) -> Result<Vec<u8>, String> {
     let mut stream = Client::new()
-        .stream(Request::new("GET", url).timeout_ms(600_000))
+        .stream(&Request::new("GET", url).timeout_ms(600_000))
         .map_err(|e| format!("GET {url}: {e:#}"))?;
     if !stream.is_success() {
         return Err(format!("GET {url}: HTTP {}", stream.status()));
     }
     let mut body = Vec::new();
-    while let Some(chunk) = stream.next() {
+    while let Some(chunk) = stream.next_chunk() {
         body.extend_from_slice(&chunk);
     }
     Ok(body)
