@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 use plugin_toolkit::client::{Client, Request};
 use plugin_toolkit::hash::{sha256_file, sha256_hex};
 use plugin_toolkit::path::which;
+use plugin_toolkit::version;
 
 /// The rclone release this plugin pins.
 pub const RCLONE_VERSION: &str = "v1.75.1";
@@ -135,14 +136,7 @@ pub fn install_dir(state_dir: &Path) -> PathBuf {
 
 /// `(major, minor, patch)` from `rclone version` output (`rclone v1.75.1…`).
 pub fn parse_version(out: &str) -> Option<(u64, u64, u64)> {
-    let v = out
-        .lines()
-        .next()?
-        .split_whitespace()
-        .find_map(|t| t.strip_prefix('v'))?;
-    let core = v.split(['-', '+']).next()?;
-    let mut it = core.split('.').map(|n| n.parse::<u64>().ok());
-    Some((it.next()??, it.next()??, it.next()??))
+    version::parse_triple(version::extract(out.lines().next()?)?)
 }
 
 /// The rclone to run, verified once per process: the pinned build (installed
@@ -466,14 +460,8 @@ impl Rclone {
 
     /// Redact both forms of the password, then the shared secret patterns.
     pub(crate) fn scrub(&self, text: &str) -> String {
-        let mut out = text.to_string();
-        for s in self.secrets.iter().filter(|s| !s.is_empty()) {
-            out = out.replace(s.as_str(), "***");
-        }
-        out.lines()
-            .map(|l| plugin_toolkit::scrub::scrub_line(l).into_owned())
-            .collect::<Vec<_>>()
-            .join("\n")
+        let secrets: Vec<&str> = self.secrets.iter().map(String::as_str).collect();
+        plugin_toolkit::scrub::redact_values(text, &secrets)
     }
 
     /// Run rclone, feeding `stdin` if given, and return stdout. The child is
@@ -928,7 +916,7 @@ mod tests {
     fn parse_version_reads_the_first_line() {
         assert_eq!(parse_version("rclone v1.75.1\n- os"), Some((1, 75, 1)));
         assert_eq!(parse_version("rclone v1.76.0-beta.1"), Some((1, 76, 0)));
-        assert_eq!(parse_version("rclone 1.75.1"), None);
+        assert_eq!(parse_version("rclone 1.75.1"), Some((1, 75, 1)));
         assert_eq!(parse_version(""), None);
     }
 
