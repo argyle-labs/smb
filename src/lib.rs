@@ -1080,8 +1080,19 @@ something invalid
         assert_eq!(shares[0].name, "x");
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn list_mounts_reads_only_smb_fstypes() {
+        let mounts = list_mounts().expect("mount table readable");
+        assert!(mounts
+            .iter()
+            .all(|m| SMB_FSTYPES.contains(&m.fstype.as_str())));
+    }
+
+    #[cfg(not(target_os = "linux"))]
     struct FixedMountTable;
 
+    #[cfg(not(target_os = "linux"))]
     impl plugin_toolkit::storage::MountTableProvider for FixedMountTable {
         fn name(&self) -> &str {
             "fixed"
@@ -1100,6 +1111,7 @@ something invalid
         }
     }
 
+    #[cfg(not(target_os = "linux"))]
     #[test]
     fn list_mounts_filters_to_smb_fstypes() {
         plugin_toolkit::storage::register_mount_table_provider(std::sync::Arc::new(
