@@ -31,8 +31,8 @@ use plugin_toolkit::storage::{
     apply_option_floor, is_valid_secret_file_path, mount_table_of, parse_option_string,
     probe_health_rw, secret_file_path, Capability, Health, MountEntry, MountOutcome,
     MountSpec as StorageMountSpec, MountStyle, NormalizedSpec, OptionBuilder, OptionSet,
-    RecoverOutcome, RecoveryAction, SecretFile, SecretRef, Share as StorageShare, StorageBackend,
-    StorageError, StorageKind,
+    RecoverOutcome, RecoveryAction, SecretFile, SecretRef, Share as StorageShare, ShareAccess,
+    ShareHealth, ShareKind as StorageShareKind, StorageBackend, StorageError, StorageKind,
 };
 
 /// Filesystem types that denote an SMB/CIFS mount in the kernel mount table.
@@ -105,6 +105,13 @@ pub struct MountSpec<'a> {
 /// parsing lives here — that is the storage domain's `mount_table`.
 pub fn list_mounts() -> Result<Vec<MountEntry>, SmbError> {
     mount_table_of(SMB_FSTYPES).map_err(SmbError::Io)
+}
+
+fn share_path(source: &str) -> Option<String> {
+    source
+        .strip_prefix("//")
+        .and_then(|rest| rest.split_once('/'))
+        .map(|(_, share)| format!("/{share}"))
 }
 
 /// Time-bounded health probe of a mountpoint, delegating to the shared
@@ -905,10 +912,15 @@ impl StorageBackend for SmbBackend {
             .into_iter()
             .map(|m| StorageShare {
                 id: m.mountpoint.clone(),
+                path: share_path(&m.source),
                 source: m.source,
                 target: Some(m.mountpoint),
                 fstype: m.fstype,
                 mounted: true,
+                kind: StorageShareKind::Share,
+                members: Vec::new(),
+                access: ShareAccess::Unknown,
+                health: ShareHealth::Unknown,
             })
             .collect())
     }
@@ -1068,14 +1080,44 @@ something invalid
         assert_eq!(shares[0].name, "x");
     }
 
+    struct FixedMountTable;
+
+    impl plugin_toolkit::storage::MountTableProvider for FixedMountTable {
+        fn name(&self) -> &str {
+            "fixed"
+        }
+
+        fn mount_table(&self) -> Result<Vec<MountEntry>, String> {
+            Ok(["cifs", "nfs4", "smbfs"]
+                .into_iter()
+                .map(|fstype| MountEntry {
+                    source: "//nas/media".into(),
+                    mountpoint: format!("/mnt/{fstype}"),
+                    fstype: fstype.into(),
+                    options: Vec::new(),
+                })
+                .collect())
+        }
+    }
+
     #[test]
     fn list_mounts_filters_to_smb_fstypes() {
-        // Delegates to the shared primitive; on any platform it must return Ok
-        // and contain only SMB-family fstypes (usually empty on CI).
+        plugin_toolkit::storage::register_mount_table_provider(std::sync::Arc::new(
+            FixedMountTable,
+        ));
         let mounts = list_mounts().expect("mount table readable");
+        assert_eq!(mounts.len(), 2);
         assert!(mounts
             .iter()
             .all(|m| SMB_FSTYPES.contains(&m.fstype.as_str())));
+    }
+
+    #[test]
+    fn share_path_is_the_path_after_the_server() {
+        assert_eq!(share_path("//nas/media/tv").as_deref(), Some("/media/tv"));
+        assert_eq!(share_path("//user@nas/media").as_deref(), Some("/media"));
+        assert_eq!(share_path("//nas"), None);
+        assert_eq!(share_path("nas:/export"), None);
     }
 
     #[tokio::test]
@@ -1188,14 +1230,6 @@ something invalid
             res,
             Err(SmbError::ToolFailed { .. }) | Err(SmbError::MissingTool(_))
         ));
-    }
-
-    #[cfg(target_os = "macos")]
-    #[tokio::test]
-    async fn list_mounts_macos_returns_a_vec() {
-        // /sbin/mount is always present on macOS; assert the call returns Ok.
-        let mounts = list_mounts().expect("/sbin/mount runs");
-        let _ = mounts.len();
     }
 
     // ── smb option grammar (Phase 3) ──────────────────────────────────────
