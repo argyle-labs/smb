@@ -90,10 +90,9 @@ const FILE_HASHES: &str = "fileSha256";
 const LOCK_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const RECONCILE_TIMEOUT: Duration = Duration::from_secs(2 * 60 * 60);
 
-#[orca_struct]
+#[orca_struct(eq)]
 #[orca(description = "The `backup`/`target:smb:<name>` config row shape.")]
 #[orca(rename_all = "camelCase")]
-#[derive(PartialEq, Eq)]
 pub struct SmbTargetConfig {
     pub host: String,
     pub share: String,

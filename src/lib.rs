@@ -64,17 +64,15 @@ pub enum SmbError {
     InvalidOptions(String),
 }
 
-#[orca_struct]
+#[orca_struct(eq)]
 #[orca(description = "One share advertised by a server.")]
-#[derive(PartialEq, Eq)]
 pub struct Share {
     pub name: String,
     pub kind: ShareKind,
     pub comment: String,
 }
 
-#[orca_struct]
-#[derive(Copy, PartialEq, Eq)]
+#[orca_struct(eq, copy)]
 #[orca(rename_all = "lowercase")]
 pub enum ShareKind {
     Disk,
