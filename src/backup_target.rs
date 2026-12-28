@@ -93,7 +93,7 @@ const RECONCILE_TIMEOUT: Duration = Duration::from_secs(2 * 60 * 60);
 #[orca_struct]
 #[orca(description = "The `backup`/`target:smb:<name>` config row shape.")]
 #[orca(rename_all = "camelCase")]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 pub struct SmbTargetConfig {
     pub host: String,
     pub share: String,

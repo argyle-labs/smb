@@ -66,7 +66,7 @@ pub enum SmbError {
 
 #[orca_struct]
 #[orca(description = "One share advertised by a server.")]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 pub struct Share {
     pub name: String,
     pub kind: ShareKind,
@@ -74,7 +74,7 @@ pub struct Share {
 }
 
 #[orca_struct]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Copy, PartialEq, Eq)]
 #[orca(rename_all = "lowercase")]
 pub enum ShareKind {
     Disk,
