@@ -8,7 +8,6 @@ use plugin_toolkit::plugin::Plugin;
 
 fn main() -> plugin_toolkit::anyhow::Result<()> {
     Plugin::named("smb")
-        .version(env!("CARGO_PKG_VERSION"))
         .storage(smb::SmbBackend::new("smb"))
         .backend(
             smb::backup_target::backend_def(),
