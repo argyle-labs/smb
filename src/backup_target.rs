@@ -90,10 +90,9 @@ const FILE_HASHES: &str = "fileSha256";
 const LOCK_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const RECONCILE_TIMEOUT: Duration = Duration::from_secs(2 * 60 * 60);
 
-#[orca_struct]
+#[orca_struct(eq)]
 #[orca(description = "The `backup`/`target:smb:<name>` config row shape.")]
 #[orca(rename_all = "camelCase")]
-#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SmbTargetConfig {
     pub host: String,
     pub share: String,
@@ -541,14 +540,16 @@ const KNOWN_FIELDS: &[&str] = &[
     "sizeBytes",
     "fileCount",
     "checksum",
+    "payloadDigest",
     "note",
     "system",
     "writer",
 ];
 
 /// Known keys a local manifest may lack while still matching the remote: an
-/// absent `writer` means unrecorded, per the contract, so the remote's fills it.
-const BACKFILLABLE: &[&str] = &["writer"];
+/// absent `writer` or `payloadDigest` means unrecorded, per the contract, so the
+/// remote's fills it.
+const BACKFILLABLE: &[&str] = &["writer", "payloadDigest"];
 
 /// A JSON object that rejects a repeated key, which `Value` would silently
 /// collapse to its last occurrence.
@@ -1533,6 +1534,7 @@ mod tests {
             size_bytes: body.len() as u64,
             file_count: 1,
             checksum: None,
+            payload_digest: None,
             note: None,
             system: String::new(),
             writer: None,
@@ -1687,6 +1689,7 @@ mod tests {
             size_bytes: 1,
             file_count: 1,
             checksum: Some("c".into()),
+            payload_digest: Some("d".into()),
             note: Some("n".into()),
             system: "s".into(),
             writer: Some(BackupWriter {
