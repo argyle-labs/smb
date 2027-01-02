@@ -23,7 +23,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use plugin_toolkit::mount_recover;
-use plugin_toolkit::orca_async;
 use plugin_toolkit::path::which;
 use plugin_toolkit::prelude::*;
 use plugin_toolkit::process::Command;
@@ -40,11 +39,8 @@ use plugin_toolkit::storage::{
 /// primitive needs from us.
 pub const SMB_FSTYPES: &[&str] = &["cifs", "smb3", "smbfs"];
 
-/// SMB tool / transport errors. Expressed entirely through the orca-native
-/// `#[orca_error]` abstraction — the plugin names no error crate; the macro
-/// emits `Display` + `std::error::Error` (with the `Io` source chain) + the
-/// `From<std::io::Error>` conversion.
-#[orca_error]
+/// SMB tool / transport errors.
+#[orca::object(error)]
 pub enum SmbError {
     #[orca(display = "required tool not found on PATH: {0}")]
     MissingTool(&'static str),
@@ -64,16 +60,14 @@ pub enum SmbError {
     InvalidOptions(String),
 }
 
-#[orca_struct(eq)]
-#[orca(description = "One share advertised by a server.")]
+#[orca::object(eq, description = "One share advertised by a server.")]
 pub struct Share {
     pub name: String,
     pub kind: ShareKind,
     pub comment: String,
 }
 
-#[orca_struct(eq, copy)]
-#[orca(rename_all = "lowercase")]
+#[orca::object(eq, copy, rename_all = "lowercase")]
 pub enum ShareKind {
     Disk,
     Ipc,
@@ -836,7 +830,7 @@ impl Default for SmbBackend {
     }
 }
 
-#[orca_async]
+#[orca::seam]
 impl StorageBackend for SmbBackend {
     fn name(&self) -> &str {
         &self.name
@@ -1000,8 +994,8 @@ impl StorageBackend for SmbBackend {
 
 /// Register the smb storage backend with the process-global `storage` registry.
 /// Retained for the `rlib` shape (in-process embedding / tests); the runnable
-/// plugin is the subprocess `[[bin]]`, which serves the backend directly via
-/// `plugin_toolkit::serve_storage_plugin!` (see `main.rs`) and never calls this.
+/// plugin is the subprocess `[[bin]]`, which serves the backend through
+/// `PluginServer` (see `main.rs`) and never calls this.
 pub fn bootstrap() {
     plugin_toolkit::storage::register_backend(Arc::new(SmbBackend::default()));
 }

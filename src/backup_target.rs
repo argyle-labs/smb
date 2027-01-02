@@ -90,9 +90,7 @@ const FILE_HASHES: &str = "fileSha256";
 const LOCK_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const RECONCILE_TIMEOUT: Duration = Duration::from_secs(2 * 60 * 60);
 
-#[orca_struct(eq)]
-#[orca(description = "The `backup`/`target:smb:<name>` config row shape.")]
-#[orca(rename_all = "camelCase")]
+#[orca::object(eq, description = "The `backup`/`target:smb:<name>` config row shape.")]
 pub struct SmbTargetConfig {
     pub host: String,
     pub share: String,
@@ -491,8 +489,7 @@ pub(crate) struct Binding {
     pub target: String,
 }
 
-#[orca_struct]
-#[orca(rename_all = "camelCase")]
+#[orca::object]
 struct BaselineFile {
     backing_key: String,
     target: String,
@@ -581,11 +578,9 @@ impl<'de> serde::Deserialize<'de> for UniqueObject {
     }
 }
 
-#[orca_struct]
-#[orca(
+#[orca::object(
     description = "The `writer` shape newer cores parse; a manifest they cannot parse vanishes from their listings, so it is refused here first."
 )]
-#[orca(rename_all = "camelCase")]
 #[allow(dead_code)]
 struct WriterShape {
     host: String,
@@ -593,7 +588,7 @@ struct WriterShape {
     machine_id: String,
 }
 
-#[orca_struct]
+#[orca::object]
 #[allow(dead_code)]
 struct WriterProbe {
     #[orca(default)]
@@ -1224,14 +1219,14 @@ impl BackupTargetPlugin for SmbBackupTarget {
     }
 }
 
-/// Backend descriptor for the `smb` backup TARGET. Registered on the `Plugin`
-/// builder via `.backend(backend_def(), Box::new(dispatcher))`.
+/// Backend descriptor for the `smb` backup TARGET. Registered on `PluginServer`
+/// via `.backend(backend_def(), Box::new(dispatcher))`.
 pub fn backend_def() -> BackendDef {
     backup_target_backend_def(TARGET_KIND, INVOKE_PREFIX)
 }
 
 /// Escape-hatch dispatcher for the `smb.__backup_target.*` bridge calls;
-/// `None` for anything else so the builder falls through.
+/// `None` for anything else so the server tries the next dispatcher.
 pub fn dispatcher(tool: &str, args: Value) -> Option<Result<Value, Value>> {
     let op = tool
         .strip_prefix(INVOKE_PREFIX)

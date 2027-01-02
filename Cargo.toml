@@ -1,6 +1,6 @@
 [package]
 name = "smb"
-version = "0.0.0"
+version = "0.1.9"
 license = "LicenseRef-PolyForm-Strict-1.0.0"
 edition = "2021"
 description = "SMB/CIFS StorageBackend for orca's storage domain — backend-only plugin"
@@ -18,7 +18,7 @@ name = "smb"
 path = "src/main.rs"
 
 [dependencies]
-plugin-toolkit = { git = "https://github.com/argyle-labs/orca", branch = "feat/core-complete", package = "orca-plugin-toolkit", default-features = false, features = ["tools", "db"] }
+plugin-toolkit = { git = "https://github.com/argyle-labs/orca", branch = "main", package = "orca-plugin-toolkit", default-features = false, features = ["tools", "db"] }
 
 [dev-dependencies]
 tempfile = "3"
